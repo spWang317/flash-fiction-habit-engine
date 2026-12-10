@@ -2,23 +2,47 @@
 
 하루 한 편의 초단편(flash fiction)을 배달하고, 읽은 날이 쌓이게 하는 독서 습관 서비스의 뼈대입니다.
 
-운영 중인 서비스 [서점초단편](https://chodanpyeon-landing.vercel.app)을 혼자 설계하고 만들면서 내린
-설계 결정 가운데 공개할 수 있는 부분을 새 코드로 옮겨 적었습니다. `docker compose up` 한 번으로
-웹·API·데이터베이스가 함께 뜨고, 저작권 보호 기간이 끝난 한국 근대 단편으로 끝까지 써 볼 수 있습니다.
+출시를 준비하고 있는 서비스 **서점초단편**을 혼자 설계하고 만들면서 내린 설계 결정 가운데 공개할 수 있는
+부분을 새 코드로 옮겨 적었습니다. `docker compose up` 한 번으로 웹·API·데이터베이스가 함께 뜨고,
+저작권 보호 기간이 끝난 한국 근대 단편으로 끝까지 써 볼 수 있습니다.
+
+**서비스 소개와 화면: <https://chodanpyeon-landing.vercel.app>**
 
 > A habit engine for reading one piece of flash fiction a day: deterministic daily delivery,
 > streaks with forgiveness, dwell-based completion, a per-work licence gate, hybrid ranking,
 > and a transparent royalty statement. FastAPI · Next.js · PostgreSQL/pgvector · Redis.
 
-| 읽기 화면 | 완독 달력 |
-|---|---|
-| <img src="docs/img/service-reader.png" width="300" alt="읽기 화면"> | <img src="docs/img/service-record.png" width="300" alt="완독 달력"> |
+## 구조
 
-운영 중인 서비스의 화면입니다. 본문은 가렸습니다. 아래는 이 저장소의 데모를 띄운 화면입니다.
+```mermaid
+flowchart LR
+    B[브라우저] --> W["web<br>Next.js (App Router)"]
+    W -->|"/api/* 를 대신 호출"| A["api<br>FastAPI"]
+    A --> P[("PostgreSQL 16 + pgvector<br>작품 · 기록 · 임베딩")]
+    A --> R[("Redis<br>조회 한도")]
+```
 
-| 오늘의 한 편 | 읽기 | 기록 |
-|---|---|---|
-| <img src="docs/img/demo-home.png" width="240" alt="데모 홈"> | <img src="docs/img/demo-reader.png" width="240" alt="데모 읽기"> | <img src="docs/img/demo-record.png" width="240" alt="데모 기록"> |
+브라우저는 web 하나만 압니다. web이 `/api/*` 요청을 api로 넘겨서 모든 요청이 같은 출처가 되고,
+세션은 httpOnly 쿠키 하나로 끝납니다.
+
+오늘의 한 편은 아래 순서로 정해집니다. 후보 목록은 오늘 0시 이전의 기록으로 만들고, 그중 한 편은
+사용자와 날짜의 해시로 고릅니다.
+
+```mermaid
+flowchart TD
+    S[오늘 0시 이전의 기록] --> Q{가입 초기이거나<br>평가가 적은가}
+    Q -->|예| C["선별 단계<br>전문가 점수가 높은 작품"]
+    Q -->|아니오| T["취향 단계<br>취향 거리 − 전문가 점수 − 협력 출판사 − 짧은 분량<br>상위 K편"]
+    T -->|후보 없음| C
+    C -->|후보 없음| F[아직 안 읽은 작품 전체]
+    C & T & F --> H["sha256(사용자:날짜) mod 후보 수"]
+    H --> O[오늘의 한 편]
+    O --> E["완독 기록(events)"]
+    E --> K[연속 읽기 · 달력]
+    E --> M[월 정산 명세]
+```
+
+데이터 모델과 요청 흐름은 [docs/architecture.md](docs/architecture.md)에 있습니다.
 
 ## 담긴 것
 
@@ -31,8 +55,6 @@
 | 본문 제공 범위 | 운영 설정 하나와 작품별 이용 허락 표시로 작품마다 본문 공개 범위를 정한다. | [`works/gate.py`](api/app/works/gate.py) |
 | 검색 순위 | 검색어 거리를 주축으로 취향·전문가 점수·분량을 함께 본다. | [`search/router.py`](api/app/search/router.py) |
 | 정산 명세 | 완독 수 × 분량 가중으로 풀을 나누고, 받는 쪽이 다시 계산할 수 있게 전부 적는다. | [`settlement/calc.py`](api/app/settlement/calc.py) |
-
-구조도와 데이터 모델은 [docs/architecture.md](docs/architecture.md)에 있습니다.
 
 ## 설계 결정
 
@@ -105,7 +127,7 @@ docker compose exec api pytest
 
 ## 이 저장소에 없는 것
 
-운영 중인 서비스라 다음은 싣지 않았습니다.
+출시를 준비하는 서비스라 다음은 싣지 않았습니다.
 
 - 조정된 상수 값. [`tuning.py`](api/app/tuning.py)의 숫자는 데모가 돌아가도록 넣은 예시입니다.
 - 정산에 넣을 완독을 가리는 규칙. 자리([`FinishValidator`](api/app/events/completion.py))만 있고 데모는 모두 인정합니다.

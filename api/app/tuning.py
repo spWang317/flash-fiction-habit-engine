@@ -1,6 +1,6 @@
 """조정 가능한 상수 모음.
 
-이 파일의 기본값은 데모가 돌아가도록 넣은 예시 값이다. 운영 서비스의 값은
+이 파일의 기본값은 데모가 돌아가도록 넣은 예시 값이다. 실제 서비스에 쓸 값은
 따로 조정해 쓰며 이 저장소에 싣지 않는다. 환경변수 `TUNE_<이름>`으로 덮어쓴다.
 """
 from pydantic_settings import BaseSettings, SettingsConfigDict
