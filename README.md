@@ -14,7 +14,11 @@
 |---|---|
 | <img src="docs/img/service-reader.png" width="300" alt="읽기 화면"> | <img src="docs/img/service-record.png" width="300" alt="완독 달력"> |
 
-운영 중인 서비스의 화면입니다. 본문은 가렸습니다.
+운영 중인 서비스의 화면입니다. 본문은 가렸습니다. 아래는 이 저장소의 데모를 띄운 화면입니다.
+
+| 오늘의 한 편 | 읽기 | 기록 |
+|---|---|---|
+| <img src="docs/img/demo-home.png" width="240" alt="데모 홈"> | <img src="docs/img/demo-reader.png" width="240" alt="데모 읽기"> | <img src="docs/img/demo-record.png" width="240" alt="데모 기록"> |
 
 ## 담긴 것
 
